@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Expanding Fractions — Mr. McLean Math</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --fg:#111111;
+    --muted:#555;
+    --accent:#136ef6;
+    --good:#1a7f37;
+    --bad:#b91c1c;
+    --panel:#f5f5f5;
+    --border:#e5e5e5;
+  }
+  .hc {
+    --bg:#000;
+    --fg:#fff;
+    --muted:#ddd;
+    --accent:#00ffff;
+    --good:#00ff7f;
+    --bad:#ff4d4d;
+    --panel:#111;
+    --border:#777;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--fg);
+    line-height:1.35;
+  }
+  header{
+    padding:16px 20px;
+    border-bottom:1px solid var(--border);
+    display:flex;gap:16px;align-items:center;flex-wrap:wrap
+  }
+  header h1{font-size:20px;margin:0 12px 0 0}
+  .badge{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+  main{max-width:1100px;margin:0 auto;padding:18px}
+  .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+  .card .content{padding:16px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap}
+  .controls label{font-size:14px}
+  select, input[type="text"], button{
+    font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#fff;color:#111
+  }
+  .hc select,.hc input[type="text"],.hc button{background:#000;color:#fff;border-color:#999}
+  button{cursor:pointer}
+  button.primary{background:var(--accent);color:#fff;border:none}
+  button.ghost{background:transparent}
+  .prompt{
+    font-size:40px;
+    letter-spacing:.5px;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap
+  }
+  .result{
+    min-height:44px;
+    padding:10px 12px;border-radius:10px;border:1px solid var(--border);
+    display:flex;align-items:center;gap:10px;background:#fff;color:#111
+  }
+  .hc .result{background:#000;color:#fff;border-color:#777}
+  .result.good{border-color:var(--good)}
+  .result.bad{border-color:var(--bad)}
+  .steps{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;white-space:pre-line}
+  .footer{margin-top:18px;color:var(--muted);font-size:14px;text-align:center}
+  .bar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  .kpi{display:flex;gap:14px;flex-wrap:wrap}
+  .kpi span{background:#fff;border:1px solid var(--border);padding:6px 10px;border-radius:10px}
+  .tabs{display:flex;gap:8px;margin:8px 0 14px}
+  .tab{padding:8px 12px;border:1px solid var(--border);background:#fff;border-radius:10px;cursor:pointer}
+  .tab.active{background:var(--accent);color:#fff;border-color:#var(--accent)}
+  .hc .tab{background:#000;color:#fff;border-color:#777}
+  .hc .tab.active{background:var(--accent);color:#000}
+  .hidden{display:none !important}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .wcard{border:1px solid var(--border);background:#fff;border-radius:10px;padding:12px}
+  .hc .wcard{background:#000;border-color:#777}
+  .wprompt{font-size:22px;margin-bottom:8px}
+  .wanswer{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .streakPop{position:fixed;inset:auto 0 30px;display:flex;justify-content:center;pointer-events:none}
+  .streakPop .toast{background:#000;color:#fff;padding:10px 14px;border-radius:999px;font-weight:600;opacity:.9}
+  .hc .streakPop .toast{background:#fff;color:#000}
+
+  /* — Pretty fraction component — */
+  .frac{display:inline-block;vertical-align:middle;text-align:center;line-height:1}
+  .frac .top,.frac .bottom{display:block;padding:0 .15em}
+  .frac .bar{display:block;border-top:2px solid currentColor;margin:.18em 0}
+  .qwrap{display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+  .eq{font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>Expanding Fractions</h1>
+  <span class="badge pill">Practice equivalent fractions by multiplying numerator and denominator by the same integer.</span>
+</header>
+
+<main>
+  <div class="tabs" role="tablist" aria-label="Mode">
+    <button id="tabGame" class="tab active" role="tab" aria-selected="true">Game mode</button>
+    <button id="tabWS" class="tab" role="tab" aria-selected="false">Worksheet mode</button>
+  </div>
+
+  <div class="grid" id="gamePane" role="region" aria-labelledby="tabGame">
+    <section class="card">
+      <div class="content">
+        <div class="bar">
+          <div class="controls">
+            <label>Difficulty:
+              <select id="difficulty">
+                <option value="easy">🟢 Easy</option>
+                <option value="medium">🟡 Medium</option>
+                <option value="hard">🔴 Hard</option>
+                <option value="mixed">🎲 Mixed</option>
+              </select>
+            </label>
+            <label>Timer:
+              <select id="timerSel">
+                <option value="off">Off</option>
+                <option value="30">30s</option>
+                <option value="60">60s</option>
+                <option value="90">90s</option>
+                <option value="120">120s</option>
+              </select>
+            </label>
+            <label><input type="checkbox" id="soundToggle" checked> Sound</label>
+            <label><input type="checkbox" id="hcToggle"> High contrast</label>
+          </div>
+          <div class="controls">
+            <button class="ghost" id="clearBtn" title="Esc">Clear</button>
+          </div>
+        </div>
+
+        <div class="prompt" aria-live="polite">
+          <span id="question" class="qwrap">—</span>
+          <input id="answer" type="text" inputmode="numeric" aria-label="Your answer" autocomplete="off" style="width:120px">
+          <button id="submit" class="primary">Submit</button>
+          <button id="nextBtn" class="ghost hidden">Next</button>
+          <span id="timerBox" class="pill hidden" aria-live="polite">00</span>
+        </div>
+
+        <div aria-live="polite" aria-atomic="true">
+          <p id="result" class="result"><span style="color:#999">Result will appear here.</span></p>
+        </div>
+        <div id="stepsWrap" class="steps hidden"></div>
+      </div>
+    </section>
+
+    <section class="card summary">
+      <div class="content">
+        <div class="kpi">
+          <span id="kpiTotal">Total: 0</span>
+          <span id="kpiCorrect">Correct: 0</span>
+          <span id="kpiAcc">Accuracy: 0%</span>
+          <span id="kpiScore">Score: 0</span>
+          <span id="kpiStreak">Streak: 0</span>
+          <span id="kpiBest">Best: 0</span>
+        </div>
+        <details id="wrongList">
+          <summary>Incorrect (0)</summary>
+          <ol id="wrongItems"></ol>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <div id="wsPane" class="hidden" role="region" aria-labelledby="tabWS">
+    <section class="card">
+      <div class="content">
+        <div class="controls">
+          <label>Difficulty:
+            <select id="wsDifficulty">
+              <option value="easy">🟢 Easy</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="hard">🔴 Hard</option>
+              <option value="mixed">🎲 Mixed</option>
+            </select>
+          </label>
+          <label>Set size:
+            <select id="wsSize">
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="15">15</option>
+            </select>
+          </label>
+          <button id="wsGen" class="primary">Generate</button>
+          <div style="flex:1"></div>
+          <div class="toolbar">
+            <button id="revealAll">Reveal all</button>
+            <button id="hideAll">Hide all</button>
+          </div>
+        </div>
+
+        <p><strong>Instruction:</strong> Expand the fraction by multiplying numerator and denominator by the same integer. Fill the missing value.</p>
+        <div id="cards" class="cards"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="streakPop" id="streakPop" aria-hidden="true"></div>
+
+  <p class="footer">Created by Mr. McLean Math.</p>
+</main>
+
+<!-- Tiny beeps -->
+<audio id="sndGood" preload="auto">
+  <source src="data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABYAAAACAAACaGF0ZQAAAAAA//8AAP//AP///wD///8A////AP//AAD/AAD/AAD/AAD/AAD/AAD/AAD/AAAAAP8AAP8AAP8AAP8AAP8AAP8AAP8A////AP///wD///8A" type="audio/wav">
+</audio>
+<audio id="sndBad" preload="auto">
+  <source src="data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABYAAAACAAACaGF0ZQAAAAAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA////AP///wD///8A" type="audio/wav">
+</audio>
+
+<script>
+/* ===== Utilities ===== */
+const $ = s => document.querySelector(s);
+const fmtInt = n => String(Math.trunc(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+function getParam(name, fallback=null){ const u=new URL(location.href); return u.searchParams.get(name) ?? fallback; }
+function prng(seed){ let t=seed>>>0; return ()=>{ t+=0x6D2B79F5; let r=Math.imul(t^t>>>15,1|t); r^=r+Math.imul(r^r>>>7,61|r); return ((r^r>>>14)>>>0)/4294967296; } }
+function pick(r,a){ return a[Math.floor(r()*a.length)] }
+function randint(r,a,b){ return Math.floor(r()*(b-a+1))+a }
+function gcd(a,b){ while(b){ [a,b]=[b,a%b] } return a }
+
+/* Fraction HTML */
+function fracHTML(top, bot){
+  return `<span class="frac"><span class="top">${top}</span><span class="bar"></span><span class="bottom">${bot}</span></span>`;
+}
+
+/* ===== Difficulty / Generator ===== */
+function chooseTier(r, mode){ if(mode!=='mixed') return mode; const x=r(); return x<0.40?'easy':(x<0.75?'medium':'hard'); }
+
+function genOne(r, tier, forceType=null){
+  let a,b,k,kind; const retry=200;
+  for(let i=0;i<retry;i++){
+    if(tier==='easy'){ b=randint(r,2,12); a=randint(r,1,b-1); k=pick(r,[2,3,4,5]); kind=forceType ?? (r()<0.60?'N?':'D?'); }
+    else if(tier==='medium'){ b=randint(r,6,20); a=randint(r,1,b-1); k=randint(r,2,8); kind=forceType ?? (r()<0.50?'N?':'D?'); }
+    else{ b=randint(r,8,40); if(r()<0.7){ do{ a=randint(r,1,b-1) } while(gcd(a,b)!==1) } else { a=randint(r,1,b-1) } k=randint(r,6,25); kind=forceType ?? (r()<0.50?'N?':'D?'); }
+
+    const top=a*k, bot=b*k;
+    if(tier==='easy' && (top>60||bot>60)) continue;
+    if(tier==='hard' && (top>2000||bot>2000)) continue;
+
+    let htmlText, answer;
+    if(kind==='N?'){ htmlText = `${fracHTML(fmtInt(a),fmtInt(b))} <span class="eq">=</span> ${fracHTML('?',fmtInt(bot))}`; answer=top; }
+    else{ htmlText = `${fracHTML(fmtInt(a),fmtInt(b))} <span class="eq">=</span> ${fracHTML(fmtInt(top),'?')}`; answer=bot; }
+
+    const steps = `To get the new fraction, we multiplied BOTH numerator and denominator by ${k}:\n${a}/${b} × ${k}/${k} = ${fmtInt(top)}/${fmtInt(bot)}`;
+    return {htmlText, answer, steps, kind, a,b,k, top, bot};
+  }
+  return {htmlText:`${fracHTML('1','2')} <span class="eq">=</span> ${fracHTML('?','4')}`, answer:2, steps:"We multiplied both by 2.", kind:'N?', a:1,b:2,k:2, top:2, bot:4};
+}
+
+/* ===== Sound ===== */
+const sndGood = $('#sndGood'), sndBad = $('#sndBad');
+function beep(ok){ if(!$('#soundToggle').checked) return; try{ (ok?sndGood:sndBad).currentTime=0; (ok?sndGood:sndBad).play(); }catch(e){} }
+
+/* ===== Game State ===== */
+let seed = Number(getParam('seed', Date.now()));
+let rnd = prng(seed);
+let current=null, score=0, total=0, correct=0, streak=0, best=0;
+let remainingTime=0, timerId=null, canNext=false;
+
+function renderQuestion(){ $('#question').innerHTML = current.htmlText; }
+
+function newQuestion(){
+  $('#stepsWrap').classList.add('hidden');
+  setResult('Result will appear here.', null);
+  $('#nextBtn').classList.add('hidden'); canNext=false;
+  const tier = chooseTier(rnd, $('#difficulty').value);
+  current = genOne(rnd, tier);
+  renderQuestion();
+  $('#answer').value=''; $('#answer').focus();
+}
+
+function submitAnswer(){
+  if(!current) return;
+  const raw = $('#answer').value.trim().replace(/\s+/g,'');
+  if(!/^-?\d+$/.test(raw) || /^-/.test(raw) || raw==='0'){
+    setResult('Enter a positive whole number.', false);
+    return;
+  }
+  total++;
+  const val = Number(raw);
+  const ok = (val===current.answer);
+  if(ok){
+    correct++; streak++; score+=10;
+    if(streak%5===0){ score+=5; showStreakToast(`Streak ${streak}! +5`); }
+    if(streak>best) best=streak;
+    setResult('Correct! Click Next to continue.', true);
+    beep(true); updateKPI();
+    clearInterval(timerId);
+    $('#nextBtn').classList.remove('hidden'); canNext=true;
+  }else{
+    streak=0;
+    setResult('Not quite. See the explanation below, then try the next one.', false);
+    $('#stepsWrap').textContent = current.steps;
+    $('#stepsWrap').classList.remove('hidden');
+    addWrong(`${stripHTML(current.htmlText).replace(' =',' →')} correct answer: ${fmtInt(current.answer)} (multiplied both by ${current.k})`);
+    beep(false); updateKPI();
+  }
+}
+
+function setResult(msg, good){
+  const el=$('#result');
+  el.className = 'result' + (good===true?' good': good===false?' bad':'');
+  el.textContent = msg;
+}
+
+function stripHTML(s){ const d=document.createElement('div'); d.innerHTML=s; return d.textContent || d.innerText || ''; }
+
+function addWrong(txt){
+  const li=document.createElement('li'); li.textContent=txt;
+  $('#wrongItems').appendChild(li);
+  const det=$('#wrongList'); const count=$('#wrongItems').children.length;
+  det.querySelector('summary').textContent = `Incorrect (${count})`;
+}
+
+function updateKPI(){
+  $('#kpiTotal').textContent = `Total: ${total}`;
+  $('#kpiCorrect').textContent = `Correct: ${correct}`;
+  $('#kpiAcc').textContent = `Accuracy: ${total?Math.round(100*correct/total):0}%`;
+  $('#kpiScore').textContent = `Score: ${score}`;
+  $('#kpiStreak').textContent = `Streak: ${streak}`;
+  $('#kpiBest').textContent = `Best: ${best}`;
+}
+
+/* ===== Timer ===== */
+function startTimer(){
+  const sel=$('#timerSel').value;
+  clearInterval(timerId);
+  $('#timerBox').classList.add('hidden');
+  if(sel==='off') return;
+  remainingTime=Number(sel);
+  $('#timerBox').classList.remove('hidden');
+  $('#timerBox').textContent = remainingTime+'s';
+  timerId=setInterval(()=>{
+    remainingTime--;
+    $('#timerBox').textContent = remainingTime+'s';
+    if(remainingTime<=0){
+      clearInterval(timerId);
+      total++; streak=0;
+      setResult('Time up. See the explanation, then click Next.', false);
+      $('#stepsWrap').textContent = current.steps;
+      $('#stepsWrap').classList.remove('hidden');
+      addWrong(`${stripHTML(current.htmlText).replace(' =',' →')} correct answer: ${fmtInt(current.answer)} (multiplied both by ${current.k})`);
+      beep(false); updateKPI();
+      $('#nextBtn').classList.remove('hidden'); canNext=true;
+    }
+  },1000);
+}
+
+/* ===== Worksheet Mode ===== */
+function genWorksheet(){
+  const n = Number($('#wsSize').value);
+  const diff = $('#wsDifficulty').value;
+  const cards = $('#cards'); cards.innerHTML='';
+  const minD = Math.ceil(0.30*n); let dCount=0;
+  for(let i=0;i<n;i++){
+    const tier=chooseTier(rnd,diff);
+    let forceType=null; if(n-i===(minD-dCount)) forceType='D?';
+    const item=genOne(rnd,tier,forceType);
+    if(item.kind==='D?') dCount++;
+    const card=document.createElement('div'); card.className='wcard';
+    const p=document.createElement('div'); p.className='wprompt'; p.innerHTML=`${i+1}. ${item.htmlText}`;
+    const ans=document.createElement('div'); ans.className='wanswer hidden';
+    ans.textContent = `Answer: ${fmtInt(item.answer)} (multiplied both by ${item.k}) — ${item.a}/${item.b} × ${item.k}/${item.k} = ${fmtInt(item.top)}/${fmtInt(item.bot)}`;
+    card.appendChild(p); card.appendChild(ans);
+    card.addEventListener('click',()=> ans.classList.toggle('hidden'));
+    cards.appendChild(card);
+  }
+}
+$('#revealAll').addEventListener('click', ()=>{ document.querySelectorAll('.wanswer').forEach(x=>x.classList.remove('hidden')); });
+$('#hideAll').addEventListener('click', ()=>{ document.querySelectorAll('.wanswer').forEach(x=>x.classList.add('hidden')); });
+
+/* ===== Wiring ===== */
+$('#submit').addEventListener('click', submitAnswer);
+$('#answer').addEventListener('keydown', e=>{ if(e.key==='Enter'){ submitAnswer(); } if(e.key==='Escape'){ $('#answer').value=''; } });
+$('#clearBtn').addEventListener('click', ()=> $('#answer').value='');
+$('#nextBtn').addEventListener('click', ()=>{ if(!canNext) return; newQuestion(); startTimer(); $('#nextBtn').classList.add('hidden'); canNext=false; });
+
+$('#timerSel').addEventListener('change', ()=>{ startTimer(); });
+$('#difficulty').addEventListener('change', ()=>{ newQuestion(); startTimer(); });
+$('#soundToggle').addEventListener('change', ()=>{});
+$('#hcToggle').addEventListener('change', e=>{ document.body.classList.toggle('hc', e.target.checked); });
+
+$('#wsGen').addEventListener('click', genWorksheet);
+
+$('#tabGame').addEventListener('click', ()=>{ $('#tabGame').classList.add('active'); $('#tabWS').classList.remove('active'); $('#gamePane').classList.remove('hidden'); $('#wsPane').classList.add('hidden'); });
+$('#tabWS').addEventListener('click', ()=>{ $('#tabWS').classList.add('active'); $('#tabGame').classList.remove('active'); $('#wsPane').classList.remove('hidden'); $('#gamePane').classList.add('hidden'); });
+
+/* ===== Streak Toast ===== */
+function showStreakToast(msg){
+  const box=$('#streakPop');
+  box.innerHTML=`<div class="toast" role="status" aria-live="polite">${msg}</div>`;
+  box.setAttribute('aria-hidden','false');
+  setTimeout(()=>{ box.innerHTML=''; box.setAttribute('aria-hidden','true'); },1200);
+}
+
+/* ===== Dev Tests (?dev=1) ===== */
+function devTests(){
+  if(getParam('dev')!=='1') return;
+  const out=[]; const assert=(n,c)=>out.push(`${c?'✓':'✗'} ${n}`);
+  let sample=[]; for(let i=0;i<12;i++) sample.push(genOne(rnd,'mixed'));
+  assert('one missing', sample.every(s=> (s.htmlText.match(/\?/g)||[]).length===1));
+  assert('k>=2', sample.every(s=> Number.isInteger(s.k)&&s.k>=2));
+  let ez=genOne(rnd,'easy'); assert('easy bounds', ez.top<=60&&ez.bot<=60);
+  let hd=genOne(rnd,'hard'); assert('hard bounds', Math.max(hd.top,hd.bot)<=2000);
+  const pre=document.createElement('pre'); pre.style.padding='12px'; pre.style.border='1px solid var(--border)'; pre.style.borderRadius='10px';
+  pre.textContent='Developer tests:\n'+out.join('\n'); document.body.appendChild(pre);
+}
+
+/* ===== Init ===== */
+function init(){ newQuestion(); startTimer(); devTests(); }
+init();
+</script>
+</body>
+</html>
