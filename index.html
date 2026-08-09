@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Expanding Fractions — Mr. McLean Math</title>
+<title>Finding Equivalent Fractions — Mr. McLean Math</title>
 <style>
   :root{
     --bg:#ffffff;
@@ -98,8 +98,8 @@
 </head>
 <body>
 <header>
-  <h1>Expanding Fractions</h1>
-  <span class="badge pill">Practice equivalent fractions by multiplying numerator and denominator by the same integer.</span>
+  <h1>Finding Equivalent Fractions</h1>
+  <span class="badge pill">Practice finding equivalent fractions by expanding or reducing.</span>
 </header>
 
 <main>
@@ -198,7 +198,7 @@
           </div>
         </div>
 
-        <p><strong>Instruction:</strong> Expand the fraction by multiplying numerator and denominator by the same integer. Fill the missing value.</p>
+        <p><strong>Instruction:</strong> Find the missing value to make the fractions equivalent. Some questions require expanding, while others require reducing.</p>
         <div id="cards" class="cards"></div>
       </div>
     </section>
@@ -236,24 +236,64 @@ function fracHTML(top, bot){
 function chooseTier(r, mode){ if(mode!=='mixed') return mode; const x=r(); return x<0.40?'easy':(x<0.75?'medium':'hard'); }
 
 function genOne(r, tier, forceType=null){
-  let a,b,k,kind; const retry=200;
+  let a,b,k,kind,direction; const retry=300;
   for(let i=0;i<retry;i++){
-    if(tier==='easy'){ b=randint(r,2,12); a=randint(r,1,b-1); k=pick(r,[2,3,4,5]); kind=forceType ?? (r()<0.60?'N?':'D?'); }
-    else if(tier==='medium'){ b=randint(r,6,20); a=randint(r,1,b-1); k=randint(r,2,8); kind=forceType ?? (r()<0.50?'N?':'D?'); }
-    else{ b=randint(r,8,40); if(r()<0.7){ do{ a=randint(r,1,b-1) } while(gcd(a,b)!==1) } else { a=randint(r,1,b-1) } k=randint(r,6,25); kind=forceType ?? (r()<0.50?'N?':'D?'); }
+    if(tier==='easy'){
+      b=randint(r,2,12); a=randint(r,1,b-1); k=pick(r,[2,3,4,5]);
+    }
+    else if(tier==='medium'){
+      b=randint(r,6,20); a=randint(r,1,b-1); k=randint(r,2,8);
+    }
+    else{
+      b=randint(r,8,40);
+      if(r()<0.7){ do{ a=randint(r,1,b-1) } while(gcd(a,b)!==1) }
+      else { a=randint(r,1,b-1) }
+      k=randint(r,6,25);
+    }
+
+    direction = forceType?.startsWith('reduce') ? 'reduce'
+      : forceType?.startsWith('expand') ? 'expand'
+      : (r()<0.5 ? 'expand' : 'reduce');
+
+    kind = forceType?.endsWith('N?') ? 'N?'
+      : forceType?.endsWith('D?') ? 'D?'
+      : (r()<0.5 ? 'N?' : 'D?');
 
     const top=a*k, bot=b*k;
     if(tier==='easy' && (top>60||bot>60)) continue;
     if(tier==='hard' && (top>2000||bot>2000)) continue;
 
-    let htmlText, answer;
-    if(kind==='N?'){ htmlText = `${fracHTML(fmtInt(a),fmtInt(b))} <span class="eq">=</span> ${fracHTML('?',fmtInt(bot))}`; answer=top; }
-    else{ htmlText = `${fracHTML(fmtInt(a),fmtInt(b))} <span class="eq">=</span> ${fracHTML(fmtInt(top),'?')}`; answer=bot; }
+    let htmlText, answer, steps, operationLabel;
+    if(direction==='expand'){
+      if(kind==='N?'){
+        htmlText = `${fracHTML(fmtInt(a),fmtInt(b))} <span class="eq">=</span> ${fracHTML('?',fmtInt(bot))}`;
+        answer=top;
+      } else {
+        htmlText = `${fracHTML(fmtInt(a),fmtInt(b))} <span class="eq">=</span> ${fracHTML(fmtInt(top),'?')}`;
+        answer=bot;
+      }
+      steps = `To find the equivalent fraction, multiply BOTH numerator and denominator by ${k}:\n${a}/${b} × ${k}/${k} = ${fmtInt(top)}/${fmtInt(bot)}`;
+      operationLabel = `multiplied both by ${k}`;
+    } else {
+      if(kind==='N?'){
+        htmlText = `${fracHTML(fmtInt(top),fmtInt(bot))} <span class="eq">=</span> ${fracHTML('?',fmtInt(b))}`;
+        answer=a;
+      } else {
+        htmlText = `${fracHTML(fmtInt(top),fmtInt(bot))} <span class="eq">=</span> ${fracHTML(fmtInt(a),'?')}`;
+        answer=b;
+      }
+      steps = `To find the equivalent fraction, divide BOTH numerator and denominator by ${k}:\n${fmtInt(top)}/${fmtInt(bot)} ÷ ${k}/${k} = ${a}/${b}`;
+      operationLabel = `divided both by ${k}`;
+    }
 
-    const steps = `To get the new fraction, we multiplied BOTH numerator and denominator by ${k}:\n${a}/${b} × ${k}/${k} = ${fmtInt(top)}/${fmtInt(bot)}`;
-    return {htmlText, answer, steps, kind, a,b,k, top, bot};
+    return {htmlText, answer, steps, kind, direction, operationLabel, a,b,k, top, bot};
   }
-  return {htmlText:`${fracHTML('1','2')} <span class="eq">=</span> ${fracHTML('?','4')}`, answer:2, steps:"We multiplied both by 2.", kind:'N?', a:1,b:2,k:2, top:2, bot:4};
+  return {
+    htmlText:`${fracHTML('2','4')} <span class="eq">=</span> ${fracHTML('?','2')}`,
+    answer:1,
+    steps:"Divide both numerator and denominator by 2: 2/4 ÷ 2/2 = 1/2.",
+    kind:'N?', direction:'reduce', operationLabel:'divided both by 2', a:1,b:2,k:2, top:2, bot:4
+  };
 }
 
 /* ===== Sound ===== */
@@ -301,7 +341,7 @@ function submitAnswer(){
     setResult('Not quite. See the explanation below, then try the next one.', false);
     $('#stepsWrap').textContent = current.steps;
     $('#stepsWrap').classList.remove('hidden');
-    addWrong(`${stripHTML(current.htmlText).replace(' =',' →')} correct answer: ${fmtInt(current.answer)} (multiplied both by ${current.k})`);
+    addWrong(`${stripHTML(current.htmlText).replace(' =',' →')} correct answer: ${fmtInt(current.answer)} (${current.operationLabel})`);
     beep(false); updateKPI();
   }
 }
@@ -348,7 +388,7 @@ function startTimer(){
       setResult('Time up. See the explanation, then click Next.', false);
       $('#stepsWrap').textContent = current.steps;
       $('#stepsWrap').classList.remove('hidden');
-      addWrong(`${stripHTML(current.htmlText).replace(' =',' →')} correct answer: ${fmtInt(current.answer)} (multiplied both by ${current.k})`);
+      addWrong(`${stripHTML(current.htmlText).replace(' =',' →')} correct answer: ${fmtInt(current.answer)} (${current.operationLabel})`);
       beep(false); updateKPI();
       $('#nextBtn').classList.remove('hidden'); canNext=true;
     }
@@ -360,16 +400,19 @@ function genWorksheet(){
   const n = Number($('#wsSize').value);
   const diff = $('#wsDifficulty').value;
   const cards = $('#cards'); cards.innerHTML='';
-  const minD = Math.ceil(0.30*n); let dCount=0;
+  const minReduce = Math.ceil(0.40*n); let reduceCount=0;
   for(let i=0;i<n;i++){
     const tier=chooseTier(rnd,diff);
-    let forceType=null; if(n-i===(minD-dCount)) forceType='D?';
+    let forceType=null;
+    if(n-i===(minReduce-reduceCount)) forceType = (rnd()<0.5?'reduceN?':'reduceD?');
     const item=genOne(rnd,tier,forceType);
-    if(item.kind==='D?') dCount++;
+    if(item.direction==='reduce') reduceCount++;
     const card=document.createElement('div'); card.className='wcard';
     const p=document.createElement('div'); p.className='wprompt'; p.innerHTML=`${i+1}. ${item.htmlText}`;
     const ans=document.createElement('div'); ans.className='wanswer hidden';
-    ans.textContent = `Answer: ${fmtInt(item.answer)} (multiplied both by ${item.k}) — ${item.a}/${item.b} × ${item.k}/${item.k} = ${fmtInt(item.top)}/${fmtInt(item.bot)}`;
+    ans.textContent = item.direction==='expand'
+      ? `Answer: ${fmtInt(item.answer)} (${item.operationLabel}) — ${item.a}/${item.b} × ${item.k}/${item.k} = ${fmtInt(item.top)}/${fmtInt(item.bot)}`
+      : `Answer: ${fmtInt(item.answer)} (${item.operationLabel}) — ${fmtInt(item.top)}/${fmtInt(item.bot)} ÷ ${item.k}/${item.k} = ${item.a}/${item.b}`;
     card.appendChild(p); card.appendChild(ans);
     card.addEventListener('click',()=> ans.classList.toggle('hidden'));
     cards.appendChild(card);
@@ -409,6 +452,7 @@ function devTests(){
   let sample=[]; for(let i=0;i<12;i++) sample.push(genOne(rnd,'mixed'));
   assert('one missing', sample.every(s=> (s.htmlText.match(/\?/g)||[]).length===1));
   assert('k>=2', sample.every(s=> Number.isInteger(s.k)&&s.k>=2));
+  assert('includes expanding and reducing', sample.some(s=>s.direction==='expand') && sample.some(s=>s.direction==='reduce'));
   let ez=genOne(rnd,'easy'); assert('easy bounds', ez.top<=60&&ez.bot<=60);
   let hd=genOne(rnd,'hard'); assert('hard bounds', Math.max(hd.top,hd.bot)<=2000);
   const pre=document.createElement('pre'); pre.style.padding='12px'; pre.style.border='1px solid var(--border)'; pre.style.borderRadius='10px';
